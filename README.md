@@ -1,53 +1,20 @@
 # PDF extraction benchmark
 
-Runs PDF text extraction tools over the same pages and scores them against a known answer key. This is the first thin slice: 10 documents, all metrics, end to end.
+A rerunnable benchmark for PDF text extraction. Every tool reads the same pages, and the output is scored against a known answer key: the exact text each page was generated from. It answers one question: which extraction approach works best on legal-style documents (email printouts, letters, court filings, invoices, reports), on both clean digital PDFs and damaged scans?
 
-## Results so far (thin slice, Dec 22, 2026)
+## What it covers
 
-**10 pages per row at most, so this is a check that the harness works, not a ranking of tools.** The full corpus will be 300-500 pages.
+- **Corpus:** generated documents with invented people and numbers, each in a clean version and a distorted version (light scan, photocopy or fax damage). Planned: 300-500 pages, including about 40-50 hand-corrected real public pages.
+- **Tools:** baseline native PDF text and AWS Textract. Planned: Reducto, Extend, one open-source tool and optionally one vision model. New tools plug in with one small adapter file (see [Add a tool](#add-a-tool)).
+- **Metrics:** text accuracy, reading order, tables, PII survival, word coordinates, and operations (speed, cost, failures). See [Metrics](#metrics).
 
-### The 10 documents
+## Status
 
-Each document comes in two versions: **clean** (a digital PDF with a real text layer) and **distorted** (the same page turned into an image only, slightly tilted, with one type of damage). That makes 20 PDFs.
-
-| # | Document | Clean | Distorted (type) |
-|---|---|---|---|
-| 01 | Scheduling email | ✓ | ✓ (light) |
-| 02 | Email thread | ✓ | ✓ (photocopy) |
-| 03 | Email with a table | ✓ | ✓ (fax) |
-| 04 | HR email | ✓ | ✓ (light) |
-| 05 | Demand letter on letterhead | ✓ | ✓ (photocopy) |
-| 06 | Records request letter | ✓ | ✓ (fax) |
-| 07 | Federal court motion | ✓ | ✓ (light) |
-| 08 | State court declaration | ✓ | ✓ (photocopy) |
-| 09 | Court reporting invoice (table) | ✓ | ✓ (fax) |
-| 10 | Two-column incident report | ✓ | ✓ (light) |
-
-Distortion types:
-- **Light:** slight blur and noise, like a decent office scanner.
-- **Photocopy:** ink bleed, missing-ink lines, and dark streaks from a dirty copier drum (made with Augraphy), plus blur and noise.
-- **Fax:** half the vertical resolution, pure black and white, with speckles.
-
-### Scores
-
-| Tool | Set | Pages | Text accuracy | Reading order | Tables | Word positions | PII exact | Sec/page | Cost per 1,000 pages | Failures |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Native | Clean | 10 | 91.9% | 89.1% | 50.0% | 100.0% | 98.3% | 0.03 | $0 | 0% |
-| Native | Distorted (all types) | 10 | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% | 0.00 | $0 | 0% |
-| Tesseract | Clean | 10 | 97.8% | 93.8% | n/a | 98.6% | 86.7% | 1.39 | $0 | 0% |
-| Tesseract | Distorted (light) | 4 | 98.1% | 94.4% | n/a | 99.0% | 87.0% | 2.64 | $0 | 0% |
-| Tesseract | Distorted (photocopy) | 3 | 77.9% | 67.3% | n/a | 86.0% | 81.2% | 3.40 | $0 | 0% |
-| Tesseract | Distorted (fax) | 3 | 87.9% | 89.7% | n/a | 75.0% | 47.6% | 1.15 | $0 | 0% |
-| Textract | Clean | 10 | 99.4% | 99.0% | 100.0% | 99.3% | 98.3% | 1.71 | $15 | 0% |
-| Textract | Distorted (light) | 4 | 99.9% | 100.0% | n/a | 99.6% | 100.0% | 2.58 | $15 | 0% |
-| Textract | Distorted (photocopy) | 3 | 94.7% | 86.7% | n/a | 92.7% | 100.0% | 2.61 | $15 | 0% |
-| Textract | Distorted (fax) | 3 | 99.8% | 100.0% | 100.0% | 98.9% | 95.2% | 1.87 | $15 | 0% |
-
-- **Native** copies the text that is already built into a digital PDF, with no OCR. It gets every word right on clean pages, but it reads straight across the page. That jumbles the two-column report (32% text accuracy on that page alone) and the court caption boxes, and it loses the invoice's table structure. Distorted pages are images with no text layer, so it gets nothing from them.
-- **Tesseract** is free open-source OCR. It was run only to test the setup and is not one of the planned tools.
-- **Textract** is AWS AnalyzeDocument with tables and layout. Phaselaw uses Textract for scans today; whether it uses this mode or plain text (DetectDocumentText) is not confirmed yet. Its errors are checked by eye in [`results/textract_notes.md`](results/textract_notes.md). Most of its photocopy loss comes from streaks that cover words a person can't read either.
-- A table score is `n/a` when none of the pages in that row has a table: the light and photocopy rows have no table pages. Tesseract doesn't return tables at all.
-- Breakdowns by document type and `word_f1` are in [`results/summary.md`](results/summary.md). Per-page scores and every missed PII value are in [`results/pages.csv`](results/pages.csv).
+| Stage | State | Results |
+|---|---|---|
+| Thin slice: 10 documents, Textract end to end, all metrics | Done Dec 22, 2026 | [thin-slice-benchmark.md](thin-slice-benchmark.md) |
+| Full corpus and answer keys | Next | |
+| All tools on the full corpus | Not started | |
 
 ## Set up
 
