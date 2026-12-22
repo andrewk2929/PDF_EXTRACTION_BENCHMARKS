@@ -16,7 +16,10 @@ class Textract(Tool):
     def call(self, pdf_path):
         import boto3
         from botocore.config import Config
-        client = boto3.client("textract", region_name=os.environ.get("AWS_REGION", "us-east-1"),
+        # Region: AWS_REGION, else the one set in `aws configure`, else us-east-1.
+        # New-experience AWS projects are tied to one region, so this must follow the profile.
+        region = os.environ.get("AWS_REGION") or boto3.session.Session().region_name or "us-east-1"
+        client = boto3.client("textract", region_name=region,
                               config=Config(retries={"max_attempts": 3, "mode": "standard"}))
         doc = {"Bytes": Path(pdf_path).read_bytes()}
         if self.settings["analyze"]:
