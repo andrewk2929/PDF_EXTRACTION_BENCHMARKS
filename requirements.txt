@@ -1,0 +1,12 @@
+augraphy>=8.2
+boto3>=1.40
+Faker>=37
+numpy>=2
+opencv-python-headless>=4.10
+pdfplumber>=0.11
+pillow>=11
+pypdfium2>=4.30
+pytesseract>=0.3.13
+pytest>=8
+rapidfuzz>=3.10
+reportlab>=4.2

@@ -1,0 +1,41 @@
+tool,set,id,doc_type,scan,text_accuracy,word_f1,reading_order,table_cells,words_located,pii_found,pii_total,pii_missed,seconds,failed
+native,clean,01_email_scheduling,email,,1.0000,1.0000,1.0000,,1.0000,5,5,,0.027,0
+native,clean,02_email_thread,email,,1.0000,1.0000,1.0000,,1.0000,8,8,,0.037,0
+native,clean,03_email_with_table,email,,1.0000,1.0000,1.0000,1.0000,1.0000,6,6,,0.029,0
+native,clean,04_email_hr,email,,1.0000,1.0000,1.0000,,1.0000,9,9,,0.025,0
+native,clean,05_letter_demand,letter,,1.0000,1.0000,1.0000,,1.0000,6,6,,0.026,0
+native,clean,06_letter_records,letter,,1.0000,1.0000,1.0000,,1.0000,8,8,,0.026,0
+native,clean,07_court_motion,court_filing,,0.9313,1.0000,0.7778,,1.0000,6,6,,0.025,0
+native,clean,08_court_declaration,court_filing,,0.9407,1.0000,0.7000,,1.0000,2,2,,0.022,0
+native,clean,09_invoice,invoice,,1.0000,1.0000,1.0000,0.0000,1.0000,7,7,,0.023,0
+native,clean,10_report_two_column,report,,0.3201,1.0000,0.4286,,1.0000,2,3,(212) 555-0176,0.052,0
+native,scanned,01_email_scheduling,email,light,0.0000,0.0000,0.0000,,0.0000,0,5,Daniel Marshall; Alexander Morris; dmarshall@harlowpike.example.com; amorris@midlandfreight.example.com; (212) 555-0159,0.003,0
+native,scanned,02_email_thread,email,photocopy,0.0000,0.0000,0.0000,,0.0000,0,8,Michael White; Anthony Cox; Sydney Douglas; mwhite@corvane.example.com; acox@corvane.example.com; sdouglas@outlook.example.com; (415) 555-0146; PO-31301-A4,0.003,0
+native,scanned,03_email_with_table,email,fax,0.0000,0.0000,0.0000,0.0000,0.0000,0,6,Jennifer Webb; Sandra Garner; jwebb@tolliverbain.example.com; sgarner@ridgelinehomes.example.com; (773) 555-0163; CLM-63580-J9,0.001,0
+native,scanned,04_email_hr,email,light,0.0000,0.0000,0.0000,,0.0000,0,9,"Justin Watson; Vincent Harrison; Stephen Kim; jwatson@brightwell.example.com; vharrison@brightwell.example.com; (415) 555-0149; 958-68-8155; 941 Brown Path; South William, MS 46504",0.002,0
+native,scanned,05_letter_demand,letter,photocopy,0.0000,0.0000,0.0000,,0.0000,0,6,"Elizabeth Rivera; Kim Logan; erivera@oakesmarch.example.com; INV-70257-H4; 337 Morales Plaza Apt. 360; Jamesstad, AZ 55363",0.002,0
+native,scanned,06_letter_records,letter,fax,0.0000,0.0000,0.0000,,0.0000,0,8,"Maria Perkins; Kristen Douglas; kdouglas@example.com; (773) 555-0184; MRN-70702-D3; 984-20-6849; 73229 Williams Street Apt. 722; Kristinchester, KY 97763",0.001,0
+native,scanned,07_court_motion,court_filing,light,0.0000,0.0000,0.0000,,0.0000,0,6,Robert Benton; Philip Castro; Jacob Gutierrez; pcastro@fennlegal.example.com; (212) 555-0150; 3:25-cv-03178,0.002,0
+native,scanned,08_court_declaration,court_filing,photocopy,0.0000,0.0000,0.0000,,0.0000,0,2,Chris Ward; 25-CI-07509,0.003,0
+native,scanned,09_invoice,invoice,fax,0.0000,0.0000,0.0000,0.0000,0.0000,0,7,"Lisa Norton; Sherri Johnson; lnorton@quillreporting.example.com; (415) 555-0121; INV-75277-E2; 991 Baxter Viaduct Apt. 935; Davisfurt, HI 35063",0.001,0
+native,scanned,10_report_two_column,report,light,0.0000,0.0000,0.0000,,0.0000,0,3,Natalie Brown; nbrown@lakeshoretransit.example.com; (212) 555-0176,0.002,0
+tesseract,clean,01_email_scheduling,email,,0.9947,0.9623,1.0000,,0.9765,4,5,amorris@midlandfreight.example.com,1.371,0
+tesseract,clean,02_email_thread,email,,0.9566,0.9424,1.0000,,0.9485,6,8,mwhite@corvane.example.com; sdouglas@outlook.example.com,1.691,0
+tesseract,clean,03_email_with_table,email,,0.9981,0.9814,1.0000,,0.9875,4,6,jwebb@tolliverbain.example.com; sgarner@ridgelinehomes.example.com,1.114,0
+tesseract,clean,04_email_hr,email,,1.0000,1.0000,1.0000,,1.0000,9,9,,1.764,0
+tesseract,clean,05_letter_demand,letter,,1.0000,1.0000,1.0000,,1.0000,6,6,,1.513,0
+tesseract,clean,06_letter_records,letter,,0.9971,0.9822,1.0000,,0.9822,8,8,,1.165,0
+tesseract,clean,07_court_motion,court_filing,,0.9304,0.9849,0.7778,,0.9879,5,6,pcastro@fennlegal.example.com,1.357,0
+tesseract,clean,08_court_declaration,court_filing,,0.9066,0.9971,0.6000,,0.9942,2,2,,1.592,0
+tesseract,clean,09_invoice,invoice,,0.9987,0.9914,1.0000,,0.9914,6,7,lnorton@quillreporting.example.com,0.903,0
+tesseract,clean,10_report_two_column,report,,0.9994,0.9946,1.0000,,0.9964,2,3,nbrown@lakeshoretransit.example.com,1.407,0
+tesseract,scanned,01_email_scheduling,email,light,0.9947,0.9623,1.0000,,0.9765,4,5,amorris@midlandfreight.example.com,2.513,0
+tesseract,scanned,02_email_thread,email,photocopy,0.8114,0.7647,1.0000,,0.9485,6,8,mwhite@corvane.example.com; sdouglas@outlook.example.com,3.602,0
+tesseract,scanned,03_email_with_table,email,fax,0.8646,0.6685,0.8571,,0.7500,2,6,Sandra Garner; jwebb@tolliverbain.example.com; sgarner@ridgelinehomes.example.com; (773) 555-0163,1.207,0
+tesseract,scanned,04_email_hr,email,light,1.0000,1.0000,1.0000,,1.0000,9,9,,2.555,0
+tesseract,scanned,05_letter_demand,letter,photocopy,0.8702,0.8191,0.8182,,0.8701,5,6,erivera@oakesmarch.example.com,2.845,0
+tesseract,scanned,06_letter_records,letter,fax,0.9200,0.7603,1.0000,,0.8107,4,8,kdouglas@example.com; (773) 555-0184; MRN-70702-D3; 984-20-6849,1.134,0
+tesseract,scanned,07_court_motion,court_filing,light,0.9295,0.9909,0.7778,,0.9879,5,6,pcastro@fennlegal.example.com,2.758,0
+tesseract,scanned,08_court_declaration,court_filing,photocopy,0.6553,0.6519,0.2000,,0.7616,2,2,,3.742,0
+tesseract,scanned,09_invoice,invoice,fax,0.8531,0.6236,0.8333,,0.6897,4,7,lnorton@quillreporting.example.com; (415) 555-0121; INV-75277-E2,1.122,0
+tesseract,scanned,10_report_two_column,report,light,0.9994,0.9946,1.0000,,0.9964,2,3,nbrown@lakeshoretransit.example.com,2.75,0
