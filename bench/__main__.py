@@ -2,6 +2,7 @@
 import argparse
 import csv
 import json
+import re
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -21,6 +22,14 @@ def keys(which):
 
 def raw_path(tool, which, doc_id):
     return RESULTS / "raw" / tool / which / f"{doc_id}.json"
+
+
+def redact(msg):
+    """Error messages are saved in results/raw/, which is committed. Cloud errors
+    can name the account (ARNs, 12-digit account IDs, access key IDs), so strip them."""
+    msg = re.sub(r"arn:aws[\w-]*:[^\s,;]+", "arn:<redacted>", msg)
+    msg = re.sub(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b", "<key-redacted>", msg)
+    return re.sub(r"\b\d{12}\b", "<account-redacted>", msg)
 
 
 def cmd_corpus(_):
@@ -48,7 +57,7 @@ def cmd_run(a):
         try:
             rec["raw"] = tool.call(CORPUS / a.set / f"{doc_id}.pdf")
         except Exception as e:  # any failure is a result: record it and go on
-            rec["error"] = f"{type(e).__name__}: {e}"
+            rec["error"] = redact(f"{type(e).__name__}: {e}")
             failed += 1
         rec["seconds"] = round(time.perf_counter() - t0, 3)
         p.parent.mkdir(parents=True, exist_ok=True)
