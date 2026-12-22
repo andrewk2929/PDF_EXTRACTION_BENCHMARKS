@@ -12,7 +12,7 @@ A rerunnable benchmark for PDF text extraction. Every tool reads the same pages,
 
 | Stage | State | Results |
 |---|---|---|
-| Thin slice: 10 documents, Textract end to end, all metrics | Done Dec 22, 2026 | [thin-slice-benchmark.md](thin-slice-benchmark.md) |
+| Thin slice: 10 documents, Textract end to end, all metrics | Done | [thin-slice-benchmark.md](thin-slice-benchmark.md) |
 | Full corpus and answer keys | Next | |
 | All tools on the full corpus | Not started | |
 
