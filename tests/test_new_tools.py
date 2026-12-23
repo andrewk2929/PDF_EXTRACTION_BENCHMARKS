@@ -46,3 +46,47 @@ def test_saved_responses_have_no_live_credentials():
     assert out["page"] == "https://example.com/a?q=1"
     msg = redact("User: arn:aws:iam::123456789012:user/x key AKIAABCDEFGHIJKLMNOP")
     assert "123456789012" not in msg and "AKIA" not in msg
+
+
+def _setup_cache(tmp_path, monkeypatch, saved_sha):
+    import json
+    from types import SimpleNamespace
+    import bench.__main__ as cli
+    from bench.tools.base import Tool
+
+    calls = []
+
+    class Fake(Tool):
+        def call(self, pdf_path):
+            calls.append(pdf_path)
+            return {}
+
+    (tmp_path / "corpus" / "scanned").mkdir(parents=True)
+    (tmp_path / "corpus" / "scanned" / "p1.json").write_text(json.dumps({"id": "p1"}))
+    (tmp_path / "corpus" / "scanned" / "p1.pdf").write_bytes(b"%PDF-1.4 new content")
+    raw = tmp_path / "results" / "raw" / "fake" / "scanned" / "p1.json"
+    raw.parent.mkdir(parents=True)
+    rec = {"raw": {}, "seconds": 1.0}
+    if saved_sha:
+        rec["pdf_sha256"] = saved_sha
+    raw.write_text(json.dumps(rec))
+    monkeypatch.setattr(cli, "CORPUS", tmp_path / "corpus")
+    monkeypatch.setattr(cli, "RESULTS", tmp_path / "results")
+    monkeypatch.setitem(cli.REGISTRY, "fake", Fake("fake", 1.0, True))
+    return cli, SimpleNamespace(tool="fake", set="scanned", only=None, max_calls=10), calls, raw
+
+
+def test_saved_result_is_never_resent(tmp_path, monkeypatch):
+    import json
+    cli, args, calls, raw = _setup_cache(tmp_path, monkeypatch, saved_sha=None)
+    cli.cmd_run(args)
+    assert calls == []  # cached, so nothing was sent
+    assert json.loads(raw.read_text())["pdf_sha256"] == cli.fingerprint(tmp_path / "corpus/scanned/p1.pdf")
+
+
+def test_changed_pdf_stops_before_sending(tmp_path, monkeypatch):
+    import pytest
+    cli, args, calls, _ = _setup_cache(tmp_path, monkeypatch, saved_sha="0" * 64)
+    with pytest.raises(SystemExit, match="changed since its result was saved"):
+        cli.cmd_run(args)
+    assert calls == []

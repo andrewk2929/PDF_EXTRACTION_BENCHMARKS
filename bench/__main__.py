@@ -24,6 +24,12 @@ def raw_path(tool, which, doc_id):
     return RESULTS / "raw" / tool / which / f"{doc_id}.json"
 
 
+def fingerprint(pdf):
+    """SHA-256 of the PDF's bytes: the same file always gives the same value."""
+    import hashlib
+    return hashlib.sha256(Path(pdf).read_bytes()).hexdigest()
+
+
 def load_env():
     """Read API keys from a .env file in the repo or the folder above it, so
     nobody has to `source` it first. Keys already set in the shell win. The
@@ -76,6 +82,7 @@ def cmd_run(a):
     tool = REGISTRY[a.tool]
     todo = []
     only = set(a.only.split(",")) if a.only else None
+    changed = []
     for k in keys(a.set):
         if only and k["id"] not in only:
             continue
@@ -83,6 +90,17 @@ def cmd_run(a):
         # A saved success is never paid for twice. A saved failure is retried.
         if not p.exists() or "error" in json.loads(p.read_text()):
             todo.append((k["id"], p))
+            continue
+        # The cache is keyed by page id, so check the saved result is for this exact PDF.
+        rec, fp = json.loads(p.read_text()), fingerprint(CORPUS / a.set / f"{k['id']}.pdf")
+        if "pdf_sha256" not in rec:  # results saved before fingerprints existed
+            rec["pdf_sha256"] = fp
+            p.write_text(json.dumps(rec, ensure_ascii=False) + "\n")
+        elif rec["pdf_sha256"] != fp:
+            changed.append(k["id"])
+    if changed:
+        raise SystemExit(f"Stopped: {', '.join(changed)} changed since its result was saved. Nothing was sent. "
+                         f"Delete those files in results/raw/{tool.name}/{a.set}/ to pay for a fresh run.")
     wanted = sum(1 for k in keys(a.set) if not only or k["id"] in only)
     print(f"{tool.name} on {a.set}: {len(todo)} to run, {wanted - len(todo)} already saved")
     if tool.paid and todo:
@@ -91,7 +109,7 @@ def cmd_run(a):
             raise SystemExit(f"Stopped: that is more than --max-calls {a.max_calls}. Nothing was sent.")
     failed = 0
     for doc_id, p in todo:
-        rec, t0 = {}, time.perf_counter()
+        rec, t0 = {"pdf_sha256": fingerprint(CORPUS / a.set / f"{doc_id}.pdf")}, time.perf_counter()
         try:
             rec["raw"] = tool.call(CORPUS / a.set / f"{doc_id}.pdf")
         except Exception as e:  # any failure is a result: record it and go on
@@ -148,6 +166,9 @@ def cmd_score(_):
                 if not p.exists():
                     continue
                 rec = json.loads(p.read_text())
+                if rec.get("pdf_sha256", fingerprint(CORPUS / which / f"{k['id']}.pdf")) != fingerprint(CORPUS / which / f"{k['id']}.pdf"):
+                    print(f"Skipped {name}/{which}/{k['id']}: the PDF changed after this result was saved")
+                    continue
                 row = dict(tool=name, set=which, id=k["id"], doc_type=k["doc_type"],
                            scan=k.get("degradation", ""), seconds=rec["seconds"],
                            usd_per_1000=tool.usd_per_page * 1000, failed="error" in rec)
