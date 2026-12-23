@@ -5,14 +5,14 @@ A rerunnable benchmark for PDF text extraction. Every tool reads the same pages,
 ## What it covers
 
 - **Corpus:** generated documents with invented people and numbers, each in a clean version and a distorted version (light scan, photocopy or fax damage). Planned: 300-500 pages, including about 40-50 hand-corrected real public pages.
-- **Tools:** baseline native PDF text and AWS Textract. Planned: Reducto, Extend, one open-source tool and optionally one vision model. New tools plug in with one small adapter file (see [Add a tool](#add-a-tool)).
+- **Tools:** native PDF text, AWS Textract, Reducto and Azure AI Document Intelligence so far. Planned: one open-source tool (Docling proposed) and optionally one vision model. New tools plug in with one small adapter file (see [Add a tool](#add-a-tool)).
 - **Metrics:** text accuracy, reading order, tables, PII survival, word coordinates, and operations (speed, cost, failures). See [Metrics](#metrics).
 
 ## Status
 
 | Stage | State | Results |
 |---|---|---|
-| Thin slice: 10 documents, Textract end to end, all metrics | Done | [thin-slice-benchmark.md](thin-slice-benchmark.md) |
+| Thin slice: 10 documents, Textract, Reducto and Azure end to end, all metrics | Done | [thin-slice-benchmark.md](thin-slice-benchmark.md) |
 | Full corpus and answer keys | Next | |
 | All tools on the full corpus | Not started | |
 
@@ -32,11 +32,26 @@ python -m bench corpus                 # rebuild the PDFs and answer keys
 python -m bench run native --set clean
 python -m bench run tesseract          # the default set is "scanned"
 python -m bench run textract-analyze   # needs AWS access, see below
+python -m bench run reducto            # needs REDUCTO_API_KEY
+python -m bench run azure-layout       # needs DOCUMENTINTELLIGENCE_ENDPOINT and _API_KEY
+python -m bench run reducto --only 01_email_scheduling   # try one page first
 python -m bench score                  # writes results/summary.md and pages.csv
 pytest
 ```
 
 Raw responses are saved in `results/raw/`. A saved page is never sent again, so changing a metric costs nothing. Failed pages are retried on the next run. If you change the corpus, delete `results/raw/` first, because the saved responses will no longer match.
+
+## API keys
+
+Put keys in a `.env` file, either in the repo folder or the folder above it. `python -m bench` reads it by itself, so there is no need to `source` it. `.env` is in `.gitignore`; never commit a key.
+
+```
+REDUCTO_API_KEY=...
+DOCUMENTINTELLIGENCE_ENDPOINT=https://<your-resource>.cognitiveservices.azure.com/
+DOCUMENTINTELLIGENCE_API_KEY=...
+```
+
+No spaces around `=`. Saved responses are scrubbed of signed download links (Reducto returns one with live credentials) and of AWS account IDs in error messages.
 
 ## AWS access
 

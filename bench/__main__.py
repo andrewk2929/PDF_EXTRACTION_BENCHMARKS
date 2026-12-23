@@ -24,6 +24,40 @@ def raw_path(tool, which, doc_id):
     return RESULTS / "raw" / tool / which / f"{doc_id}.json"
 
 
+def load_env():
+    """Read API keys from a .env file in the repo or the folder above it, so
+    nobody has to `source` it first. Keys already set in the shell win. The
+    repo's .gitignore excludes .env; keep keys out of every committed file."""
+    import os
+    for f in (ROOT / ".env", ROOT.parent / ".env"):
+        if not f.is_file():
+            continue
+        for line in f.read_text().splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, _, v = line.removeprefix("export ").partition("=")
+            k, v = k.strip(), v.strip().strip("'\"")
+            if k and v:
+                os.environ.setdefault(k, v)
+
+
+SIGNED_URL = re.compile(r"X-Amz-(Signature|Credential|Security-Token)|[?&](sig|se|sv|token|signature)=", re.I)
+
+
+def scrub(obj):
+    """Raw responses are committed. Blank any string that looks like a signed
+    download link (AWS presigned, Azure SAS) so no live credentials are saved,
+    whatever tool returned it."""
+    if isinstance(obj, dict):
+        return {k: scrub(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [scrub(v) for v in obj]
+    if isinstance(obj, str) and obj.startswith("http") and SIGNED_URL.search(obj):
+        return "<signed-url-removed>"
+    return obj
+
+
 def redact(msg):
     """Error messages are saved in results/raw/, which is committed. Cloud errors
     can name the account (ARNs, 12-digit account IDs, access key IDs), so strip them."""
@@ -41,12 +75,16 @@ def cmd_corpus(_):
 def cmd_run(a):
     tool = REGISTRY[a.tool]
     todo = []
+    only = set(a.only.split(",")) if a.only else None
     for k in keys(a.set):
+        if only and k["id"] not in only:
+            continue
         p = raw_path(tool.name, a.set, k["id"])
         # A saved success is never paid for twice. A saved failure is retried.
         if not p.exists() or "error" in json.loads(p.read_text()):
             todo.append((k["id"], p))
-    print(f"{tool.name} on {a.set}: {len(todo)} to run, {len(keys(a.set)) - len(todo)} already saved")
+    wanted = sum(1 for k in keys(a.set) if not only or k["id"] in only)
+    print(f"{tool.name} on {a.set}: {len(todo)} to run, {wanted - len(todo)} already saved")
     if tool.paid and todo:
         print(f"List price for this run: ${len(todo) * tool.usd_per_page:.3f} (before any free tier)")
         if len(todo) > a.max_calls:
@@ -61,7 +99,7 @@ def cmd_run(a):
             failed += 1
         rec["seconds"] = round(time.perf_counter() - t0, 3)
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps(rec, ensure_ascii=False) + "\n")
+        p.write_text(json.dumps(scrub(rec), ensure_ascii=False) + "\n")
         print(f"  {doc_id}  {rec['seconds']:.2f}s  {rec.get('error', 'ok')}")
     if failed:
         raise SystemExit(f"{failed} of {len(todo)} pages failed")
@@ -157,9 +195,11 @@ def main():
     r.add_argument("tool", choices=REGISTRY)
     r.add_argument("--set", choices=SETS, default="scanned")
     r.add_argument("--max-calls", type=int, default=10, help="limit for paid tools (default 10)")
+    r.add_argument("--only", help="comma-separated page ids, e.g. to test one page first")
     r.set_defaults(fn=cmd_run)
     sub.add_parser("score", help="score saved responses and write results/").set_defaults(fn=cmd_score)
     a = ap.parse_args()
+    load_env()
     a.fn(a)
 
 
